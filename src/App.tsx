@@ -1,31 +1,245 @@
 
-function App() {
+import { useState } from "react";
+
+type Project = {
+  name: string;
+  type: string;
+  updated: string;
+};
+
+export default function App() {
+  const [prompt, setPrompt] = useState("");
+  const [platform, setPlatform] = useState("Web App");
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [activeTab, setActiveTab] = useState("Create");
+
+  function createProject() {
+    if (!prompt.trim()) return;
+
+    const name = prompt.trim().split("\n")[0].slice(0, 38);
+
+    setProjects((current) => [
+      { name, type: platform, updated: "Just now" },
+      ...current,
+    ]);
+
+    setPrompt("");
+    setActiveTab("Projects");
+  }
+
   return (
-    <main style={{
-      minHeight: "100vh",
-      background: "#080b14",
-      color: "#ffffff",
-      fontFamily: "Arial, sans-serif",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      justifyContent: "center",
-      padding: "24px",
-      textAlign: "center"
-    }}>
-      <h1 style={{ fontSize: "42px", marginBottom: "12px" }}>
-        ELONI AI
-      </h1>
+    <div className="min-h-screen bg-[#080b14] text-white">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-white/10 bg-[#0c101b] p-6 md:flex md:flex-col">
+        <div className="mb-12 flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600 font-black">
+            E
+          </div>
+          <div>
+            <h1 className="text-xl font-bold">ELONI AI</h1>
+            <p className="text-xs text-gray-500">App Building Studio</p>
+          </div>
+        </div>
 
-      <p style={{ color: "#9ca3af", fontSize: "18px" }}>
-        Your AI App Building Studio
-      </p>
+        <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-gray-500">
+          Workspace
+        </p>
 
-      <p style={{ color: "#64748b", marginTop: "24px" }}>
-        Web • Android • iOS
-      </p>
-    </main>
+        {["Create", "Projects", "Explore", "Settings"].map((item) => (
+          <button
+            key={item}
+            onClick={() => setActiveTab(item)}
+            className={`mb-2 rounded-xl px-4 py-3 text-left transition ${
+              activeTab === item
+                ? "bg-violet-600/20 text-violet-300"
+                : "text-gray-400 hover:bg-white/5 hover:text-white"
+            }`}
+          >
+            {item === "Create" && "✦ "}
+            {item === "Projects" && "▦ "}
+            {item === "Explore" && "◈ "}
+            {item === "Settings" && "⚙ "}
+            {item}
+          </button>
+        ))}
+
+        <div className="mt-auto rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+          <p className="font-semibold">ELONI Plans</p>
+          <p className="mt-1 text-xs text-gray-500">
+            Explore plans and unlock more possibilities.
+          </p>
+          <button className="mt-4 w-full rounded-lg bg-violet-600 py-2 text-sm font-semibold">
+            View Plans
+          </button>
+        </div>
+      </aside>
+
+      <main className="mx-auto max-w-6xl px-5 py-8 md:ml-64 md:px-10 md:py-12">
+        <header className="mb-12 flex items-center justify-between">
+          <div className="md:hidden">
+            <h1 className="text-xl font-bold">ELONI AI</h1>
+            <p className="text-xs text-gray-500">App Building Studio</p>
+          </div>
+          <div className="hidden md:block">
+            <p className="text-sm text-gray-500">Workspace / {activeTab}</p>
+          </div>
+          <button className="rounded-full border border-white/10 px-4 py-2 text-sm text-gray-300">
+            Free Plan
+          </button>
+        </header>
+
+        {activeTab === "Create" && (
+          <section>
+            <div className="mb-10 text-center">
+              <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-blue-600 text-3xl">
+                ✦
+              </div>
+              <h2 className="text-3xl font-bold tracking-tight md:text-5xl">
+                Build something <span className="text-violet-400">amazing.</span>
+              </h2>
+              <p className="mx-auto mt-4 max-w-xl text-gray-400">
+                Describe your idea. Let AI help you turn it into a real application.
+              </p>
+            </div>
+
+            <div className="mx-auto max-w-3xl rounded-3xl border border-white/10 bg-[#111725] p-5 shadow-2xl md:p-7">
+              <label className="mb-3 block text-sm font-semibold text-gray-300">
+                What would you like to build?
+              </label>
+              <textarea
+                value={prompt}
+                onChange={(event) => setPrompt(event.target.value)}
+                placeholder="Describe your app idea... For example: Build a modern online shopping app with products, cart and user accounts."
+                className="min-h-36 w-full resize-y bg-transparent text-base text-white outline-none placeholder:text-gray-600"
+              />
+
+              <div className="my-5 border-t border-white/10" />
+
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <label className="mb-2 block text-xs text-gray-500">
+                    Target platform
+                  </label>
+                  <select
+                    value={platform}
+                    onChange={(event) => setPlatform(event.target.value)}
+                    className="rounded-xl border border-white/10 bg-[#1a2233] px-3 py-2 text-sm text-white outline-none"
+                  >
+                    <option>Web App</option>
+                    <option>Android App</option>
+                    <option>iOS App</option>
+                    <option>All Platforms</option>
+                  </select>
+                </div>
+
+                <button
+                  onClick={createProject}
+                  disabled={!prompt.trim()}
+                  className="rounded-xl bg-violet-600 px-7 py-3 font-semibold transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  ✦ Create Project
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-10 grid gap-4 md:grid-cols-3">
+              {[
+                ["✦", "AI Powered", "Turn ideas into application plans."],
+                ["◈", "Multi Platform", "Target Web, Android and iOS."],
+                ["⚡", "Your Workspace", "Keep your projects organized."],
+              ].map(([icon, title, description]) => (
+                <div
+                  key={title}
+                  className="rounded-2xl border border-white/10 bg-white/[0.03] p-5"
+                >
+                  <span className="text-2xl text-violet-400">{icon}</span>
+                  <h3 className="mt-4 font-semibold">{title}</h3>
+                  <p className="mt-2 text-sm text-gray-500">{description}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {activeTab === "Projects" && (
+          <section>
+            <h2 className="text-3xl font-bold">My Projects</h2>
+            <p className="mt-2 text-gray-400">Your recent workspace projects.</p>
+
+            {projects.length === 0 ? (
+              <div className="mt-8 rounded-2xl border border-dashed border-white/15 p-10 text-center">
+                <p className="text-gray-400">No projects yet.</p>
+                <button
+                  onClick={() => setActiveTab("Create")}
+                  className="mt-4 rounded-xl bg-violet-600 px-5 py-2"
+                >
+                  Create your first project
+                </button>
+              </div>
+            ) : (
+              <div className="mt-8 grid gap-4 md:grid-cols-2">
+                {projects.map((project, index) => (
+                  <div
+                    key={`${project.name}-${index}`}
+                    className="rounded-2xl border border-white/10 bg-[#111725] p-5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-2xl text-violet-400">▦</span>
+                      <span className="text-xs text-gray-500">{project.updated}</span>
+                    </div>
+                    <h3 className="mt-4 font-semibold">{project.name}</h3>
+                    <p className="mt-2 text-sm text-gray-500">{project.type}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {activeTab === "Explore" && (
+          <section>
+            <h2 className="text-3xl font-bold">Explore</h2>
+            <p className="mt-2 text-gray-400">
+              Discover what you can create with ELONI AI.
+            </p>
+            <div className="mt-8 grid gap-4 md:grid-cols-2">
+              {["Business & Shopping", "Social & Community", "Education", "Productivity"].map((item) => (
+                <button
+                  key={item}
+                  onClick={() => {
+                    setPrompt(`Build a modern ${item} application.`);
+                    setActiveTab("Create");
+                  }}
+                  className="rounded-2xl border border-white/10 bg-[#111725] p-6 text-left transition hover:border-violet-500/50"
+                >
+                  <h3 className="font-semibold">{item}</h3>
+                  <p className="mt-2 text-sm text-gray-500">Start with this idea →</p>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {activeTab === "Settings" && (
+          <section>
+            <h2 className="text-3xl font-bold">Settings</h2>
+            <p className="mt-2 text-gray-400">Manage your workspace preferences.</p>
+            <div className="mt-8 rounded-2xl border border-white/10 bg-[#111725] p-6">
+              <p className="font-semibold">Language</p>
+              <p className="mt-2 text-sm text-gray-500">
+                English is the current interface language.
+              </p>
+              <p className="mt-5 font-semibold">AI Provider</p>
+              <p className="mt-2 text-sm text-gray-500">
+                AI provider connections will be configured in a future step.
+              </p>
+            </div>
+          </section>
+        )}
+
+        <footer className="mt-16 border-t border-white/10 pt-6 text-center text-xs text-gray-600">
+          ELONI AI · Build your ideas.
+        </footer>
+      </main>
+    </div>
   );
 }
-
-export default App;
