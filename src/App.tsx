@@ -12,19 +12,75 @@ export default function App() {
   const [platform, setPlatform] = useState("Web App");
   const [projects, setProjects] = useState<Project[]>([]);
   const [activeTab, setActiveTab] = useState("Create");
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [aiResponse, setAiResponse] = useState("");
+  const [error, setError] = useState("");
 
-  function createProject() {
-    if (!prompt.trim()) return;
+  async function createProject() {
+    if (!prompt.trim() || isGenerating) return;
 
-    const name = prompt.trim().split("\n")[0].slice(0, 38);
+    setIsGenerating(true);
+    setError("");
+    setAiResponse("");
 
-    setProjects((current) => [
-      { name, type: platform, updated: "Just now" },
-      ...current,
-    ]);
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          prompt: `You are ELONI AI, an expert application planning assistant.
 
-    setPrompt("");
-    setActiveTab("Projects");
+Help the user plan a ${platform}.
+
+Analyze their idea and provide:
+1. Application overview
+2. Main features
+3. Required screens and pages
+4. User experience and design
+5. Recommended technology
+6. Development steps
+
+Be specific, practical and organized.
+
+User idea:
+${prompt.trim()}`
+        })
+      });
+
+      const data: { text?: string; error?: string } =
+        await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "AI request failed.");
+      }
+
+      if (!data.text) {
+        throw new Error("The AI returned an empty response.");
+      }
+
+      setAiResponse(data.text);
+
+      const name = prompt.trim().split("\n")[0].slice(0, 38);
+
+      setProjects((current) => [
+        {
+          name,
+          type: platform,
+          updated: "Just now"
+        },
+        ...current
+      ]);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again."
+      );
+    } finally {
+      setIsGenerating(false);
+    }
   }
 
   return (
@@ -80,7 +136,9 @@ export default function App() {
             <p className="text-xs text-gray-500">App Building Studio</p>
           </div>
           <div className="hidden md:block">
-            <p className="text-sm text-gray-500">Workspace / {activeTab}</p>
+            <p className="text-sm text-gray-500">
+              Workspace / {activeTab}
+            </p>
           </div>
           <button className="rounded-full border border-white/10 px-4 py-2 text-sm text-gray-300">
             Free Plan
@@ -94,10 +152,11 @@ export default function App() {
                 ✦
               </div>
               <h2 className="text-3xl font-bold tracking-tight md:text-5xl">
-                Build something <span className="text-violet-400">amazing.</span>
+                Build something{" "}
+                <span className="text-violet-400">amazing.</span>
               </h2>
               <p className="mx-auto mt-4 max-w-xl text-gray-400">
-                Describe your idea. Let AI help you turn it into a real application.
+                Describe your idea. Let AI help you turn it into an application plan.
               </p>
             </div>
 
@@ -105,10 +164,11 @@ export default function App() {
               <label className="mb-3 block text-sm font-semibold text-gray-300">
                 What would you like to build?
               </label>
+
               <textarea
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
-                placeholder="Describe your app idea... For example: Build a modern online shopping app with products, cart and user accounts."
+                placeholder="Describe your app idea..."
                 className="min-h-36 w-full resize-y bg-transparent text-base text-white outline-none placeholder:text-gray-600"
               />
 
@@ -133,19 +193,48 @@ export default function App() {
 
                 <button
                   onClick={createProject}
-                  disabled={!prompt.trim()}
+                  disabled={!prompt.trim() || isGenerating}
                   className="rounded-xl bg-violet-600 px-7 py-3 font-semibold transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  ✦ Create Project
+                  {isGenerating ? "✦ ELONI AI is thinking..." : "✦ Ask ELONI AI"}
                 </button>
               </div>
             </div>
+
+            {isGenerating && (
+              <div className="mx-auto mt-6 max-w-3xl rounded-2xl border border-violet-500/30 bg-violet-500/10 p-5 text-center">
+                <p className="font-semibold text-violet-300">
+                  ELONI AI is working on your idea...
+                </p>
+                <p className="mt-2 text-sm text-gray-400">
+                  Please wait for the AI response.
+                </p>
+              </div>
+            )}
+
+            {error && (
+              <div className="mx-auto mt-6 max-w-3xl rounded-2xl border border-red-500/30 bg-red-500/10 p-5">
+                <p className="font-semibold text-red-300">Request failed</p>
+                <p className="mt-2 text-sm text-gray-300">{error}</p>
+              </div>
+            )}
+
+            {aiResponse && (
+              <div className="mx-auto mt-6 max-w-3xl rounded-2xl border border-white/10 bg-[#111725] p-6">
+                <h3 className="text-xl font-bold text-violet-300">
+                  ELONI AI Response
+                </h3>
+                <pre className="mt-5 whitespace-pre-wrap break-words font-sans text-sm leading-7 text-gray-200">
+                  {aiResponse}
+                </pre>
+              </div>
+            )}
 
             <div className="mt-10 grid gap-4 md:grid-cols-3">
               {[
                 ["✦", "AI Powered", "Turn ideas into application plans."],
                 ["◈", "Multi Platform", "Target Web, Android and iOS."],
-                ["⚡", "Your Workspace", "Keep your projects organized."],
+                ["⚡", "Your Workspace", "Keep your projects organized."]
               ].map(([icon, title, description]) => (
                 <div
                   key={title}
@@ -163,7 +252,9 @@ export default function App() {
         {activeTab === "Projects" && (
           <section>
             <h2 className="text-3xl font-bold">My Projects</h2>
-            <p className="mt-2 text-gray-400">Your recent workspace projects.</p>
+            <p className="mt-2 text-gray-400">
+              Your recent workspace projects.
+            </p>
 
             {projects.length === 0 ? (
               <div className="mt-8 rounded-2xl border border-dashed border-white/15 p-10 text-center">
@@ -184,7 +275,9 @@ export default function App() {
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-2xl text-violet-400">▦</span>
-                      <span className="text-xs text-gray-500">{project.updated}</span>
+                      <span className="text-xs text-gray-500">
+                        {project.updated}
+                      </span>
                     </div>
                     <h3 className="mt-4 font-semibold">{project.name}</h3>
                     <p className="mt-2 text-sm text-gray-500">{project.type}</p>
@@ -202,7 +295,12 @@ export default function App() {
               Discover what you can create with ELONI AI.
             </p>
             <div className="mt-8 grid gap-4 md:grid-cols-2">
-              {["Business & Shopping", "Social & Community", "Education", "Productivity"].map((item) => (
+              {[
+                "Business & Shopping",
+                "Social & Community",
+                "Education",
+                "Productivity"
+              ].map((item) => (
                 <button
                   key={item}
                   onClick={() => {
@@ -212,7 +310,9 @@ export default function App() {
                   className="rounded-2xl border border-white/10 bg-[#111725] p-6 text-left transition hover:border-violet-500/50"
                 >
                   <h3 className="font-semibold">{item}</h3>
-                  <p className="mt-2 text-sm text-gray-500">Start with this idea →</p>
+                  <p className="mt-2 text-sm text-gray-500">
+                    Start with this idea →
+                  </p>
                 </button>
               ))}
             </div>
@@ -222,7 +322,9 @@ export default function App() {
         {activeTab === "Settings" && (
           <section>
             <h2 className="text-3xl font-bold">Settings</h2>
-            <p className="mt-2 text-gray-400">Manage your workspace preferences.</p>
+            <p className="mt-2 text-gray-400">
+              Manage your workspace preferences.
+            </p>
             <div className="mt-8 rounded-2xl border border-white/10 bg-[#111725] p-6">
               <p className="font-semibold">Language</p>
               <p className="mt-2 text-sm text-gray-500">
@@ -230,7 +332,7 @@ export default function App() {
               </p>
               <p className="mt-5 font-semibold">AI Provider</p>
               <p className="mt-2 text-sm text-gray-500">
-                AI provider connections will be configured in a future step.
+                Gemini connection will be configured through the secure backend.
               </p>
             </div>
           </section>
